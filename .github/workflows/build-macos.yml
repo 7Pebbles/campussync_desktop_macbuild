@@ -1,0 +1,41 @@
+name: Build CampusSync for macOS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Set up Rust
+        run: rustup update stable
+
+      - name: Build universal macOS DMG
+        run: bash build-macos.sh --universal
+
+      - name: Collect installer
+        run: |
+          mkdir -p installer
+          cp campussync-macos.*/src-tauri/target/macos-stakeholder/universal-apple-darwin/release/bundle/dmg/*.dmg installer/
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v6
+        with:
+          name: CampusSync-macOS-universal
+          path: installer/*.dmg
+          if-no-files-found: error
