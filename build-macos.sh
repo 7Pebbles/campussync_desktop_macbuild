@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-readonly release_tag="v0.1.20"
+readonly release_tag="v0.1.22"
 readonly repository="https://git2.qutaha.in/CampusSync/campussync_desktop.git"
 
 fail() {
@@ -64,6 +64,14 @@ if [[ "$universal" == true ]]; then
 fi
 
 printf '\nInstalling frontend dependencies...\n'
+if [[ $# -eq 0 && "$release_tag" == v0.1.20 ]]; then
+    # The v0.1.20 npm lockfile resolves newer Tauri minors than Cargo.lock.
+    # Correct the disposable checkout before npm ci installs from that lockfile.
+    npm install --package-lock-only --save-exact --ignore-scripts --no-audit \
+        @tauri-apps/api@2.10.1 \
+        @tauri-apps/plugin-dialog@2.6.0 \
+        @tauri-apps/plugin-updater@2.10.1
+fi
 npm ci --include=dev
 
 printf '\nBuilding the macOS installer...\n'
